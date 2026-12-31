@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meridian · Supply atlas</title>
+<style>
+body{margin:6vh auto;padding:0 5%;max-width:820px;background:#0b1821;color:#eef6fa;font:17px/1.5 system-ui}
+small{letter-spacing:.18em;color:#82dece}h1{font-size:clamp(32px,6vw,58px);letter-spacing:-.05em;margin:.2em 0}
+p{color:#bfd2db}svg{display:block;width:100%;margin:24px 0;background:#112c3d;border-radius:12px}
+rect[role]{cursor:pointer}rect[role]:hover,rect:focus{stroke:white;stroke-width:2;outline:none}
+text,path{pointer-events:none}button{background:#acebdc;border:0;border-radius:8px;padding:10px 16px;font:bold 16px system-ui;cursor:pointer}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+<small>MERIDIAN / GEO ENGINE &nbsp; 01</small>
+<h1>The narrow crossing</h1>
+<p>Click the teal bridge at row 4, column 6 to cut supply. Click again to reconnect. Any unmarked land tile can change sides.</p>
+<svg viewBox="0 0 480 280" aria-label="Interactive territory grid"></svg>
+<footer><strong aria-live="polite"></strong><button>Reset map</button></footer>
+<p>◆ Supply hub &nbsp; · &nbsp; Numbers show distance to the nearest friendly hub. Dark tiles marked × are isolated. Gold lines separate opponents.</p>
+<script src="engine.js"></script>
+<script>
+const start=['.AAAA..BBBB.','AAAAA..ABBBB','AAAAA.AAABBB','AAAAAAAAABBB','AAAAA.AAABBB','.AAAA..ABBBB','..AAA..BBBB.'];
+const hubs=[[2,3],[10,3]], map=document.querySelector('svg');
+let rows=start.slice();
+function render(){
+  const {distance,fronts,isolated}=analyze(rows,hubs);
+  let html='';
+  rows.forEach((row,y)=>[...row].forEach((side,x)=>{
+    if(side==='.') return;
+    const d=distance[y][x], color=side==='A'?'#137a77':'#a34e43';
+    const control=d===0?'':`role="button" tabindex="0" data-x="${x}" data-y="${y}"`;
+    html+=`<rect ${control} aria-label="Row ${y+1} column ${x+1}, ${side}, distance ${d}" x="${40*x+1}" y="${40*y+1}" width="38" height="38" rx="4" fill="${color}" fill-opacity="${d<0?.35:1}"/>
+    <text x="${40*x+20}" y="${40*y+25}" text-anchor="middle" fill="white" font-size="14">${d===0?'◆':d<0?'×':d}</text>`;
+  }));
+  for(const [x,y,a,b] of fronts) html+=`<path d="M${40*x} ${40*y} L${40*a} ${40*b}" stroke="#ffda77" stroke-width="3"/>`;
+  map.innerHTML=html;
+  document.querySelector('strong').textContent=isolated.length+' isolated tiles  /  '+fronts.length+' front edges';
+}
+function flip(e){
+  if(!e.target.hasAttribute('data-x')) return;
+  const x=Number(e.target.dataset.x),y=Number(e.target.dataset.y),r=rows[y];
+  rows[y]=r.slice(0,x)+(r[x]==='A'?'B':'A')+r.slice(x+1);
+  render();
+  if(e.type==='keydown') map.querySelector(`[data-x="${x}"][data-y="${y}"]`).focus();
+}
+map.onclick=flip;
+map.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();flip(e)}};
+document.querySelector('button').onclick=()=>{rows=start.slice();render()};
+render();
+</script></html>
